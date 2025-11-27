@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from qwe!")
+from .app import qwe
+
+__all__ = ["qwe"]
