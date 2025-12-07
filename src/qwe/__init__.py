@@ -1,3 +1,3 @@
-from .app import qwe
+from .cli import main
 
-__all__ = ["qwe"]
+__all__ = ["main"]
