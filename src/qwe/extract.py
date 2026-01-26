@@ -35,7 +35,9 @@ def name_storing_nodes(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
                                 node_names.setdefault(node, set()).add(id)
             case ast.Import(names=aliases) | ast.ImportFrom(names=aliases):
                 for alias in aliases:
-                    node_names.setdefault(node, set()).add(alias.asname or alias.name)
+                    node_names.setdefault(node, set()).add(
+                        alias.asname or alias.name.split(".")[0]
+                    )
         for subnode in ast.walk(node):
             match subnode:
                 case ast.Name(id=id, ctx=ast.Store()):
