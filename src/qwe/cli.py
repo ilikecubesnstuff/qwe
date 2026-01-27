@@ -85,7 +85,7 @@ All commands:
 
 def cmd_ast(raw_path: str, name: Optional[str] = None) -> None:
     if name is not None and not name.isidentifier():
-        console.error(f"'{name}' is not a valid Python identifier.")
+        console.error(f"{s_func(name)} is not a valid Python identifier.")
         return
 
     path = validate_path(raw_path)
@@ -102,7 +102,7 @@ def cmd_ast(raw_path: str, name: Optional[str] = None) -> None:
 def cmd_debug(raw_path: str, name: Optional[str] = None) -> None:
     path = validate_path(raw_path)
     if name is not None and not name.isidentifier():
-        console.error(f"'{name}' is not a valid Python identifier.")
+        console.error(f"{s_func(name)} is not a valid Python identifier.")
         return
 
     tree = get_ast(path)
@@ -129,13 +129,13 @@ def cmd_debug(raw_path: str, name: Optional[str] = None) -> None:
 def cmd_qwe(raw_path: str, name: str, *raw_args: str) -> None:
     path = validate_path(raw_path)
     if not name.isidentifier():
-        console.error(f"'{name}' is not a valid Python identifier.")
+        console.error(f"{s_func(name)} is not a valid Python identifier.")
         return
 
     tree = get_ast(path)
     nodes = filter_nodes(tree, name)
     if not nodes:
-        console.error(f"Name '{name}' not found.")
+        console.error(f"Name {s_func(name)} not found.")
         sys.exit(1)
     bare_code = "\n".join(ast.unparse(node) for node in nodes)
 
@@ -147,12 +147,19 @@ def cmd_qwe(raw_path: str, name: str, *raw_args: str) -> None:
             "__name__": "__main__",
         }
         exec(bare_code, namespace)
+
+        if name not in namespace:
+            console.error(f"Name {s_func(name)} not found.")
+            sys.exit(1)
         func = namespace[name]
-        if callable(func):
-            result = func(*pos_args, **kw_args)
-            console.log("Return", str(result), color="yellow")
-        else:
-            console.error(f"'{name}' is not callable.")
+
+        if not callable(func):
+            console.error(f"{s_func(name)} is not callable.")
+            sys.exit(1)
+        result = func(*pos_args, **kw_args)
+
+        console.log("Return", str(result), color="yellow")
+
     except Exception as e:
         console.error(f"{e}")
 

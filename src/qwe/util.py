@@ -36,7 +36,7 @@ def parse_arguments(raw_args: tuple[str, ...]) -> tuple[list[Any], dict[str, Any
     kw_args = {}
     for arg in raw_args:
         if "=" in arg:
-            key, value = arg.split("=", 1)
+            key, value = map(str.strip, arg.split("=", 1))
             kw_args[key] = eval(value)
         else:
             pos_args.append(eval(arg))
