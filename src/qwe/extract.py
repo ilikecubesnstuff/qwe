@@ -12,7 +12,7 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 
-def name_storing_nodes(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
+def _ast_stored_names(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
     node_names = OrderedDict[ast.AST, set[str]]()
     for node in ast.iter_child_nodes(tree):
         match node:
@@ -45,7 +45,7 @@ def name_storing_nodes(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
     return node_names
 
 
-def name_loading_nodes(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
+def _ast_loaded_names(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
     loaded_node_names = OrderedDict[ast.AST, set[str]]()
     stored_node_names = OrderedDict[ast.AST, set[str]]()
     for node in ast.iter_child_nodes(tree):
@@ -70,24 +70,29 @@ def name_loading_nodes(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
     return node_names
 
 
-def extract_bare_nodes(name: str, tree: ast.AST) -> list[ast.AST]:
-    stored_names = name_storing_nodes(tree)
-
-    nodes = [node for node, names in stored_names.items() if name in names]
-    if not nodes:
+def filter_nodes(tree: ast.AST, name: str) -> list[ast.AST]:
+    stored_names = _ast_stored_names(tree)
+    storing_nodes = [node for node, names in stored_names.items() if name in names]
+    if not storing_nodes:
         raise RuntimeError(f"Name '{name}' not found.")
 
-    loaded_names = name_loading_nodes(tree)
-    names: list[str] = list(
+    loaded_names = _ast_loaded_names(tree)
+    all_names: list[str] = list(
         reduce(
             lambda a, b: b.union(a),
-            (loaded_names[node] for node in nodes if node in loaded_names),
+            (loaded_names[node] for node in storing_nodes if node in loaded_names),
             set[str](),
         )
     )
-    while names:
-        name = names.pop()
-        for node, node_names in stored_names.items():
-            if name in node_names and node not in nodes:
-                nodes.insert(0, node)
-    return nodes
+    loading_nodes = [
+        node
+        for node, names in loaded_names.items()
+        if any(n in all_names for n in names)
+    ]
+
+    bare_nodes = [
+        node
+        for node in ast.iter_child_nodes(tree)
+        if node in storing_nodes or node in loading_nodes
+    ]
+    return bare_nodes
