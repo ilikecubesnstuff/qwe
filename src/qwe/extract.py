@@ -72,7 +72,9 @@ def _ast_loaded_names(tree: ast.AST) -> OrderedDict[ast.AST, set[str]]:
 
 def filter_nodes(tree: ast.AST, name: str) -> list[ast.AST]:
     stored_names = _ast_stored_names(tree)
-    storing_nodes = [node for node, names in stored_names.items() if name in names]
+    storing_nodes = [
+        node for node, names in stored_names.items() if name in names or "*" in names
+    ]
     if not storing_nodes:
         raise RuntimeError(f"Name '{name}' not found.")
 
